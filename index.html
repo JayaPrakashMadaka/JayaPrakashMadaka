@@ -1,0 +1,514 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jayaprakash | Engineering City</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #050914;
+  color: #e5f3ff;
+  font-family: Inter, Arial, sans-serif;
+}
+#scene { width: 100vw; height: 100vh; }
+
+.hud {
+  position: absolute;
+  top: 25px;
+  left: 30px;
+  pointer-events: none;
+}
+h1 {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: 4px;
+  color: #7dd3fc;
+}
+.subtitle {
+  color: #8298b5;
+  font-size: 11px;
+  letter-spacing: 3px;
+  margin-top: 8px;
+}
+.stats {
+  position: absolute;
+  top: 25px;
+  right: 25px;
+  display: flex;
+  gap: 10px;
+  pointer-events: none;
+}
+.stat {
+  background: #101d32dd;
+  border: 1px solid #25466a;
+  border-radius: 9px;
+  padding: 12px;
+  min-width: 105px;
+}
+.stat strong {
+  display: block;
+  color: #67d7ff;
+  font-size: 20px;
+}
+.stat span {
+  font-size: 10px;
+  color: #91a8c4;
+}
+#details {
+  position: absolute;
+  right: 25px;
+  bottom: 25px;
+  width: 280px;
+  background: #0b1628ee;
+  border: 1px solid #24618b;
+  padding: 20px;
+  border-radius: 12px;
+  display: none;
+}
+#details h2 { color: #67d7ff; font-size: 19px; }
+#details p { color: #a8bad0; line-height: 1.6; font-size: 13px; }
+#details a { color: #67d7ff; }
+#help {
+  position: absolute;
+  bottom: 25px;
+  left: 30px;
+  font-size: 11px;
+  color: #8298b5;
+  line-height: 2;
+  pointer-events: none;
+}
+#loading {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  text-align: center;
+  color: #67d7ff;
+  pointer-events: none;
+}
+@media(max-width:650px) {
+  .stats { top: 100px; left: 20px; right: auto; }
+  .stat { min-width: 80px; padding: 8px; }
+  .stat strong { font-size: 15px; }
+  #details { width: 220px; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="scene"></div>
+
+<div class="hud">
+  <h1>ENGINEERING CITY</h1>
+  <div class="subtitle">SYSTEMS · AI · DISTRIBUTED COMPUTING</div>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <strong id="contributionCount">--</strong>
+    <span>CONTRIBUTIONS</span>
+  </div>
+  <div class="stat">
+    <strong>06</strong>
+    <span>ENGINEERING DISTRICTS</span>
+  </div>
+</div>
+
+<div id="help">
+  DRAG — ROTATE CITY<br>
+  SCROLL — ZOOM<br>
+  CLICK — EXPLORE BUILDINGS
+</div>
+
+<div id="details">
+  <h2 id="detailTitle"></h2>
+  <p id="detailDescription"></p>
+  <a id="detailLink" href="#" target="_blank" rel="noopener">Explore project →</a>
+</div>
+
+<div id="loading">BUILDING ENGINEERING CITY...</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050914);
+scene.fog = new THREE.Fog(0x050914, 45, 115);
+
+const camera = new THREE.PerspectiveCamera(
+  48, innerWidth / innerHeight, 0.1, 250
+);
+camera.position.set(32, 32, 40);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: "high-performance"
+});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+document.querySelector("#scene").appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI / 2.05;
+controls.minDistance = 12;
+controls.maxDistance = 90;
+controls.target.set(0, 2, 0);
+
+// LIGHTING
+scene.add(new THREE.HemisphereLight(0x9ecbff, 0x101323, 2));
+
+const sun = new THREE.DirectionalLight(0xc7e5ff, 3);
+sun.position.set(-20, 40, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun);
+
+const blueLight = new THREE.PointLight(0x087dff, 500, 55);
+blueLight.position.set(-15, 12, 0);
+scene.add(blueLight);
+
+const purpleLight = new THREE.PointLight(0x9b45ff, 600, 55);
+purpleLight.position.set(15, 15, -10);
+scene.add(purpleLight);
+
+// MATERIAL FACTORY
+function material(color, emissive = 0x000000, intensity = 0) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    emissive,
+    emissiveIntensity: intensity,
+    metalness: 0.55,
+    roughness: 0.32
+  });
+}
+
+const materials = {
+  blue: material(0x12558b, 0x075dba, 0.15),
+  cyan: material(0x126579, 0x00b9df, 0.15),
+  purple: material(0x51267c, 0x781bff, 0.2),
+  orange: material(0x81501b, 0xd97706, 0.16),
+  green: material(0x14644c, 0x00a878, 0.15),
+  dark: material(0x111f34),
+  window: new THREE.MeshBasicMaterial({ color: 0x7ddfff }),
+  road: material(0x101c30)
+};
+
+const world = new THREE.Group();
+scene.add(world);
+
+const clickable = [];
+const animated = [];
+
+// BOX BUILDER
+function box(parent, x, y, z, w, h, d, mat) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d), mat
+  );
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+// PROCEDURAL LABELS: DOM elements, not image assets
+function addLabel(name, x, y, z) {
+  const div = document.createElement("div");
+  div.textContent = name;
+  Object.assign(div.style, {
+    color: "#a5e8ff",
+    fontSize: "12px",
+    fontWeight: "bold",
+    letterSpacing: "2px",
+    whiteSpace: "nowrap",
+    textShadow: "0 0 10px #168bff",
+    pointerEvents: "none",
+    transform: "translate(-50%,-50%)"
+  });
+
+  const label = new THREE.Object3D();
+  label.position.set(x, y, z);
+  label.userData.element = div;
+  label.userData.isLabel = true;
+  world.add(label);
+
+  label.onBeforeRender = () => {};
+  labels.push(label);
+  return label;
+}
+
+const labels = [];
+
+// BUILDING GENERATOR
+function createBuilding(config) {
+  const {
+    name, description, x, z, height, width = 3,
+    depth = 3, color, url = "https://github.com/JayaPrakashMadaka"
+  } = config;
+
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  world.add(group);
+
+  const bodyMaterial = material(color, color, 0.12);
+
+  // Main structure
+  box(group, 0, height / 2, 0,
+      width, height, depth, bodyMaterial);
+
+  // Base platform
+  box(group, 0, 0.15, 0,
+      width + 0.8, 0.3, depth + 0.8, materials.dark);
+
+  // Rooftop
+  box(group, 0, height + 0.12, 0,
+      width + 0.35, 0.24, depth + 0.35,
+      new THREE.MeshBasicMaterial({ color }));
+
+  // Procedural windows on all four facades
+  const rows = Math.floor(height / 1.15);
+  const cols = Math.max(1, Math.floor(width / 0.65));
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const wx = (col - (cols - 1) / 2) * 0.65;
+      const wy = 0.65 + row * 1.15;
+      if (wy > height - 0.3) continue;
+
+      box(group, wx, wy, depth / 2 + 0.012,
+          0.25, 0.38, 0.035, materials.window);
+
+      box(group, wx, wy, -depth / 2 - 0.012,
+          0.25, 0.38, 0.035, materials.window);
+
+      box(group, width / 2 + 0.012, wy, wx,
+          0.035, 0.38, 0.25, materials.window);
+
+      box(group, -width / 2 - 0.012, wy, wx,
+          0.035, 0.38, 0.25, materials.window);
+    }
+  }
+
+  // Antenna
+  const antenna = box(
+    group, 0, height + 0.8, 0,
+    0.08, 1.2, 0.08, materials.window
+  );
+
+  const light = new THREE.PointLight(color, 12, 9);
+  light.position.set(0, height + 1.5, 0);
+  group.add(light);
+
+  group.userData = { name, description, url };
+  clickable.push(group);
+  addLabel(name, x, height + 2.2, z);
+
+  return group;
+}
+
+// SKILL DISTRICT
+const skillBuildings = [
+  {
+    name: "C++ ENGINEERING",
+    description: "C++ systems programming, concurrency, STL, memory management and performance engineering.",
+    x: -13, z: 5, height: 9, color: 0x087dff
+  },
+  {
+    name: "LINUX KERNEL",
+    description: "Operating systems, Linux kernel internals, VFS, memory management and I/O.",
+    x: -7, z: 5, height: 7, color: 0x00bcd4
+  },
+  {
+    name: "AI INFRASTRUCTURE",
+    description: "LLM inference, GPU compute, model serving, CUDA and AI infrastructure.",
+    x: 0, z: 5, height: 13, width: 4, depth: 4, color: 0x813cff
+  },
+  {
+    name: "CEPH STORAGE",
+    description: "Ceph, BlueStore, BlueFS, WAL, NVMe and high-performance storage.",
+    x: 7, z: 5, height: 9, color: 0xf59e0b
+  },
+  {
+    name: "DISTRIBUTED SYSTEMS",
+    description: "Distributed databases, replication, scalability and reliability.",
+    x: 14, z: 5, height: 11, color: 0x10b981
+  }
+];
+
+skillBuildings.forEach(createBuilding);
+
+// AGENTMEMORY HEADQUARTERS
+const headquarters = createBuilding({
+  name: "AGENTMEMORY HQ",
+  description: "A high-performance AI memory engine. C++, vector indexing, persistence and semantic retrieval.",
+  x: 0,
+  z: 15,
+  height: 8,
+  width: 5,
+  depth: 5,
+  color: 0xa855f7,
+  url: "https://github.com/JayaPrakashMadaka"
+});
+
+// CITY GROUND
+box(world, 0, -0.35, 0, 65, 0.5, 55, materials.dark);
+
+// ROADS
+function road(x, z, width, depth) {
+  box(world, x, -0.07, z, width, 0.08, depth, materials.road);
+}
+road(0, 0, 2, 48);
+road(-20, 5, 14, 1.2);
+road(20, 5, 14, 1.2);
+road(0, 11, 30, 1.2);
+
+// STREET LIGHTS
+for (let z = -15; z <= 20; z += 5) {
+  for (const x of [-3, 3]) {
+    const pole = box(world, x, 1.6, z, 0.08, 3.2, 0.08, materials.window);
+    const bulb = new THREE.PointLight(0x3b9fff, 3, 5);
+    bulb.position.set(x, 3.2, z);
+    world.add(bulb);
+  }
+}
+
+// CONTRIBUTION DISTRICT
+const contributionGroup = new THREE.Group();
+world.add(contributionGroup);
+
+async function loadContributions() {
+  try {
+    const response = await fetch("./contributions.json");
+    if (!response.ok) throw new Error("Contribution data unavailable");
+
+    const data = await response.json();
+    const days = data.days || [];
+
+    document.querySelector("#contributionCount").textContent =
+      data.total ?? days.reduce((sum, day) => sum + day.count, 0);
+
+    days.forEach((day, i) => {
+      const week = Math.floor(i / 7);
+      const weekday = i % 7;
+      const count = Number(day.count || 0);
+
+      const height = count === 0 ? 0.08 :
+        0.2 + Math.min(count, 12) * 0.18;
+
+      const colors = [
+        0x172a3e, 0x07556a, 0x087f99,
+        0x10b9cf, 0x80f0ff
+      ];
+
+      const level = count === 0 ? 0 :
+        Math.min(4, Math.ceil(count / 3));
+
+      const cube = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, height, 0.5),
+        material(colors[level], colors[level], count ? 0.25 : 0)
+      );
+
+      cube.position.set(
+        (week - 26) * 0.58,
+        height / 2,
+        -weekday * 0.72 - 18
+      );
+
+      cube.userData = {
+        name: day.date,
+        description: `${count} GitHub contributions`,
+        url: "https://github.com/JayaPrakashMadaka"
+      };
+
+      cube.castShadow = true;
+      contributionGroup.add(cube);
+      clickable.push(cube);
+    });
+
+  } catch (error) {
+    console.warn("Contribution data:", error.message);
+    document.querySelector("#contributionCount").textContent = "N/A";
+  }
+}
+
+loadContributions();
+
+// RAYCASTING / CLICK INTERACTION
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const details = document.querySelector("#details");
+
+renderer.domElement.addEventListener("click", event => {
+  const rect = renderer.domElement.getBoundingClientRect();
+
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(pointer, camera);
+
+  const hits = raycaster.intersectObjects(clickable, true);
+
+  if (!hits.length) {
+    details.style.display = "none";
+    return;
+  }
+
+  let object = hits[0].object;
+
+  while (object && !object.userData.name) {
+    object = object.parent;
+  }
+
+  if (!object) return;
+
+  document.querySelector("#detailTitle").textContent =
+    object.userData.name;
+
+  document.querySelector("#detailDescription").textContent =
+    object.userData.description;
+
+  const link = document.querySelector("#detailLink");
+  link.href = object.userData.url;
+  details.style.display = "block";
+});
+
+// RENDER
+document.querySelector("#loading").style.display = "none";
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+window.addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
