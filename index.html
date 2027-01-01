@@ -1,137 +1,144 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Jayaprakash | Engineering City</title>
+<title>Jayaprakash Madaka | Contribution Skyline</title>
+<meta name="description" content="Systems programmer at IBM Red Hat working on Ceph BlueStore. Live 3D GitHub contribution skyline.">
 
 <style>
 * { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
 body {
-  margin: 0;
-  overflow: hidden;
-  background: #050914;
+  background: #060b18;
   color: #e5f3ff;
-  font-family: Inter, Arial, sans-serif;
+  font-family: Inter, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
-#scene { width: 100vw; height: 100vh; }
+#scene, #labels { position: fixed; inset: 0; }
+#labels { pointer-events: none; }
+canvas { display: block; cursor: grab; }
 
-.hud {
-  position: absolute;
-  top: 25px;
-  left: 30px;
-  pointer-events: none;
+.month {
+  font: 500 10px ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 2px; color: #5f86a8; opacity: .9;
 }
-h1 {
-  margin: 0;
-  font-size: 26px;
-  letter-spacing: 4px;
-  color: #7dd3fc;
+
+.hud { position: fixed; top: 24px; left: 28px; max-width: 380px; pointer-events: none; }
+.tag { font: 600 10px ui-monospace, Menlo, monospace; letter-spacing: 3px; color: #5fd0ff; margin-bottom: 10px; }
+.hud h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: .5px; }
+.hud h1 span { color: #5fd0ff; }
+.hud p { margin: 10px 0 0; font-size: 13px; line-height: 1.6; color: #93a9c4; }
+#rotator {
+  margin-top: 12px; height: 16px;
+  font: 500 12px ui-monospace, Menlo, monospace; color: #5fd0ff;
+  transition: opacity .4s;
 }
-.subtitle {
-  color: #8298b5;
-  font-size: 11px;
-  letter-spacing: 3px;
-  margin-top: 8px;
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.chip {
+  font: 500 11px ui-monospace, Menlo, monospace;
+  padding: 5px 9px; border-radius: 999px;
+  background: #0d1a2fcc; border: 1px solid #1f4468; color: #9fd8ff;
 }
-.stats {
-  position: absolute;
-  top: 25px;
-  right: 25px;
-  display: flex;
-  gap: 10px;
-  pointer-events: none;
+
+.stats { position: fixed; top: 24px; right: 28px; display: grid; grid-template-columns: repeat(2, 128px); gap: 8px; pointer-events: none; }
+.stat { background: #0a1526cc; border: 1px solid #1c3a5a; border-radius: 10px; padding: 11px 13px; backdrop-filter: blur(6px); }
+.stat strong { display: block; font-size: 22px; color: #67d7ff; font-variant-numeric: tabular-nums; }
+.stat span { font: 500 9px ui-monospace, Menlo, monospace; letter-spacing: 1.5px; color: #7b93b0; }
+#note { position: fixed; top: 150px; right: 28px; font: 500 10px ui-monospace, Menlo, monospace; color: #f5b14b; display: none; }
+
+#tip {
+  position: fixed; pointer-events: none; z-index: 5;
+  padding: 7px 10px; border-radius: 8px; font-size: 12px; white-space: nowrap;
+  background: #0a1526f2; border: 1px solid #2a5f8f; color: #dff4ff;
+  opacity: 0; transform: translate(14px, 14px); transition: opacity .12s;
 }
-.stat {
-  background: #101d32dd;
-  border: 1px solid #25466a;
-  border-radius: 9px;
-  padding: 12px;
-  min-width: 105px;
+#tip b { color: #67d7ff; }
+
+.dock {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+  display: flex; gap: 4px; padding: 6px;
+  background: #0a1526cc; border: 1px solid #1c3a5a; border-radius: 12px;
+  backdrop-filter: blur(6px); max-width: calc(100% - 24px); overflow-x: auto;
 }
-.stat strong {
-  display: block;
-  color: #67d7ff;
-  font-size: 20px;
-}
-.stat span {
-  font-size: 10px;
-  color: #91a8c4;
-}
-#details {
-  position: absolute;
-  right: 25px;
-  bottom: 25px;
-  width: 280px;
-  background: #0b1628ee;
-  border: 1px solid #24618b;
-  padding: 20px;
-  border-radius: 12px;
-  display: none;
-}
-#details h2 { color: #67d7ff; font-size: 19px; }
-#details p { color: #a8bad0; line-height: 1.6; font-size: 13px; }
-#details a { color: #67d7ff; }
-#help {
-  position: absolute;
-  bottom: 25px;
-  left: 30px;
-  font-size: 11px;
-  color: #8298b5;
-  line-height: 2;
-  pointer-events: none;
-}
+.dock a { color: #cfeaff; text-decoration: none; font-size: 12px; font-weight: 500; padding: 7px 11px; border-radius: 8px; white-space: nowrap; }
+.dock a:hover { background: #17304f; color: #fff; }
+.dock .sep { width: 1px; background: #1c3a5a; margin: 4px 2px; }
+
+.legend { position: fixed; left: 28px; bottom: 28px; font: 500 10px ui-monospace, Menlo, monospace; letter-spacing: 1.5px; color: #5f7693; pointer-events: none; }
+.legend .row { display: flex; align-items: center; gap: 4px; margin-top: 10px; }
+.legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+
 #loading {
-  position: absolute;
-  top: 50%;
-  width: 100%;
-  text-align: center;
-  color: #67d7ff;
-  pointer-events: none;
+  position: fixed; inset: 0; display: grid; place-items: center;
+  font: 500 11px ui-monospace, Menlo, monospace; letter-spacing: 4px;
+  color: #5fd0ff; pointer-events: none; transition: opacity .6s;
 }
-@media(max-width:650px) {
-  .stats { top: 100px; left: 20px; right: auto; }
-  .stat { min-width: 80px; padding: 8px; }
-  .stat strong { font-size: 15px; }
-  #details { width: 220px; }
+#fallback { display: none; position: fixed; inset: 0; place-items: center; text-align: center; padding: 24px; color: #93a9c4; }
+#fallback a { color: #5fd0ff; }
+
+@media (max-width: 760px) {
+  .hud { top: 16px; left: 16px; right: 16px; max-width: none; }
+  .hud h1 { font-size: 22px; }
+  .hud p, .chips { display: none; }
+  .stats { top: auto; bottom: 74px; left: 12px; right: 12px; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stat { padding: 7px 8px; }
+  .stat strong { font-size: 16px; }
+  .stat span { font-size: 8px; letter-spacing: 1px; }
+  #note, .legend { display: none; }
+  .dock { bottom: 12px; }
 }
 </style>
 </head>
 
 <body>
-
 <div id="scene"></div>
+<div id="labels"></div>
 
 <div class="hud">
-  <h1>ENGINEERING CITY</h1>
-  <div class="subtitle">SYSTEMS · AI · DISTRIBUTED COMPUTING</div>
+  <div class="tag">SYSTEMS · C++ · STORAGE</div>
+  <h1>Jayaprakash <span>Madaka</span></h1>
+  <p>Software Engineer at <b>IBM Red Hat</b>, working on Ceph RADOS and BlueStore performance. B.Tech CSE, IIT Delhi '24.</p>
+  <div id="rotator"></div>
+  <div class="chips">
+    <span class="chip">C</span><span class="chip">C++</span><span class="chip">Ceph BlueStore</span>
+    <span class="chip">OS Internals</span><span class="chip">Debugging Tools</span><span class="chip">Filesystems</span>
+  </div>
 </div>
 
 <div class="stats">
-  <div class="stat">
-    <strong id="contributionCount">--</strong>
-    <span>CONTRIBUTIONS</span>
-  </div>
-  <div class="stat">
-    <strong>06</strong>
-    <span>ENGINEERING DISTRICTS</span>
-  </div>
+  <div class="stat"><strong id="sTotal">–</strong><span>CONTRIBUTIONS · 1Y</span></div>
+  <div class="stat"><strong id="sBest">–</strong><span>BEST DAY</span></div>
+  <div class="stat"><strong id="sCur">–</strong><span>CURRENT STREAK</span></div>
+  <div class="stat"><strong id="sLong">–</strong><span>LONGEST STREAK</span></div>
+</div>
+<div id="note">OFFLINE SAMPLE DATA</div>
+
+<div id="tip"></div>
+
+<div class="legend">
+  DRAG · ROTATE &nbsp; SCROLL · ZOOM &nbsp; HOVER · DAY DETAILS
+  <div class="row">LESS <i style="background:#16263d"></i><i style="background:#0e7490"></i><i style="background:#0891b2"></i><i style="background:#22d3ee"></i><i style="background:#a5f3fc"></i> MORE</div>
 </div>
 
-<div id="help">
-  DRAG — ROTATE CITY<br>
-  SCROLL — ZOOM<br>
-  CLICK — EXPLORE BUILDINGS
-</div>
+<nav class="dock">
+  <a href="https://github.com/Jayaprakash-ibm" target="_blank" rel="noopener">GitHub</a>
+  <a href="https://github.com/ceph/ceph/issues?q=is%3Apr%20author%3AJayaprakash-ibm" target="_blank" rel="noopener">Ceph PRs</a>
+  <span class="sep"></span>
+  <a href="https://jaya-prakash.hashnode.dev/" target="_blank" rel="noopener">Hashnode</a>
+  <a href="https://jayaprakash0820.substack.com/" target="_blank" rel="noopener">Substack</a>
+  <a href="https://dev.to/jayaprakash20" target="_blank" rel="noopener">Dev.to</a>
+  <span class="sep"></span>
+  <a href="https://www.linkedin.com/in/jayaprakash-madaka-91a76524b/" target="_blank" rel="noopener">LinkedIn</a>
+  <a href="mailto:jayaprakashmadaka20@gmail.com">Email</a>
+</nav>
 
-<div id="details">
-  <h2 id="detailTitle"></h2>
-  <p id="detailDescription"></p>
-  <a id="detailLink" href="#" target="_blank" rel="noopener">Explore project →</a>
+<div id="loading">LOADING CONTRIBUTIONS…</div>
+<div id="fallback">
+  <div>WebGL is unavailable in this browser.<br><br>
+    <a href="https://github.com/Jayaprakash-ibm">GitHub</a> ·
+    <a href="https://www.linkedin.com/in/jayaprakash-madaka-91a76524b/">LinkedIn</a> ·
+    <a href="https://jaya-prakash.hashnode.dev/">Blog</a></div>
 </div>
-
-<div id="loading">BUILDING ENGINEERING CITY...</div>
 
 <script type="importmap">
 {
@@ -145,369 +152,296 @@ h1 {
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+const GH_USER = "Jayaprakash-ibm";
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const LEVEL_COLORS = [0x16263d, 0x0e7490, 0x0891b2, 0x22d3ee, 0xa5f3fc];
+const TAGLINES = [
+  "Ceph BlueStore performance",
+  "C / C++ systems programming",
+  "OS internals & debugging tools",
+  "High-performance storage"
+];
+
+/* ---------- Data ---------- */
+async function loadContributions() {
+  try {
+    const r = await fetch(`https://github-contributions-api.jogruber.de/v4/${GH_USER}?y=last`);
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if (!j.contributions?.length) throw new Error("empty");
+    return { days: j.contributions, live: true };
+  } catch (e) {
+    console.warn("Live contribution data unavailable, using sample:", e);
+    const days = [], end = new Date();
+    end.setUTCHours(0, 0, 0, 0);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 364; i >= 0; i--) {
+      const d = new Date(end - i * 864e5);
+      const wd = d.getUTCDay(), c = (wd === 0 || wd === 6) ? (rnd() < .15 ? 1 : 0) : (rnd() < .6 ? Math.ceil(rnd() * 6) : 0);
+      days.push({ date: d.toISOString().slice(0, 10), count: c, level: c === 0 ? 0 : Math.min(4, Math.ceil(c / 2)) });
+    }
+    return { days, live: false };
+  }
+}
+
+function computeStats(days) {
+  let total = 0, best = 0, long = 0, run = 0;
+  for (const d of days) {
+    total += d.count; best = Math.max(best, d.count);
+    run = d.count ? run + 1 : 0; long = Math.max(long, run);
+  }
+  let cur = 0, i = days.length - 1;
+  if (i >= 0 && !days[i].count) i--;          // today may not have activity yet
+  for (; i >= 0 && days[i].count; i--) cur++;
+  return { total, best, cur, long };
+}
+
+/* ---------- Renderer ---------- */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+} catch (e) {
+  document.getElementById("fallback").style.display = "grid";
+  document.getElementById("loading").remove();
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.getElementById("scene").appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer({ element: document.getElementById("labels") });
+labelRenderer.setSize(innerWidth, innerHeight);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x050914);
-scene.fog = new THREE.Fog(0x050914, 45, 115);
+scene.background = new THREE.Color(0x060b18);
+scene.fog = new THREE.Fog(0x060b18, 70, 170);
 
-const camera = new THREE.PerspectiveCamera(
-  48, innerWidth / innerHeight, 0.1, 250
-);
-camera.position.set(32, 32, 40);
-
-const renderer = new THREE.WebGLRenderer({
-  antialias: true,
-  powerPreference: "high-performance"
-});
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
-document.querySelector("#scene").appendChild(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 300);
+camera.position.set(34, 30, 58);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
-controls.maxPolarAngle = Math.PI / 2.05;
-controls.minDistance = 12;
-controls.maxDistance = 90;
+controls.maxPolarAngle = Math.PI / 2.1;
+controls.minDistance = 20;
+controls.maxDistance = 120;
 controls.target.set(0, 2, 0);
+controls.autoRotate = !reduceMotion;
+controls.autoRotateSpeed = 0.5;
 
-// LIGHTING
-scene.add(new THREE.HemisphereLight(0x9ecbff, 0x101323, 2));
+scene.add(new THREE.HemisphereLight(0x9cc4ff, 0x0a1020, 1.5));
+const key = new THREE.DirectionalLight(0xcfe6ff, 2.2);
+key.position.set(-30, 50, 30);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x38bdf8, 1.0);
+rim.position.set(40, 20, -40);
+scene.add(rim);
 
-const sun = new THREE.DirectionalLight(0xc7e5ff, 3);
-sun.position.set(-20, 40, 20);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-scene.add(sun);
+/* ---------- Ground ---------- */
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(90, 64),
+  new THREE.MeshStandardMaterial({ color: 0x0a1222, metalness: .3, roughness: .85 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.85;
+scene.add(floor);
 
-const blueLight = new THREE.PointLight(0x087dff, 500, 55);
-blueLight.position.set(-15, 12, 0);
-scene.add(blueLight);
+const grid = new THREE.GridHelper(180, 90, 0x1f5a8a, 0x10263f);
+grid.position.y = -0.84;
+grid.material.transparent = true;
+grid.material.opacity = 0.4;
+scene.add(grid);
 
-const purpleLight = new THREE.PointLight(0x9b45ff, 600, 55);
-purpleLight.position.set(15, 15, -10);
-scene.add(purpleLight);
-
-// MATERIAL FACTORY
-function material(color, emissive = 0x000000, intensity = 0) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    emissive,
-    emissiveIntensity: intensity,
-    metalness: 0.55,
-    roughness: 0.32
-  });
+/* ---------- Drifting particles ---------- */
+const P = 120, pPos = new Float32Array(P * 3), pSpeed = new Float32Array(P);
+for (let i = 0; i < P; i++) {
+  pPos.set([(Math.random() - .5) * 90, Math.random() * 30, (Math.random() - .5) * 50], i * 3);
+  pSpeed[i] = 0.5 + Math.random() * 1.2;
 }
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({
+  color: 0x7dd3fc, size: 0.14, transparent: true, opacity: 0.65, depthWrite: false
+})));
 
-const materials = {
-  blue: material(0x12558b, 0x075dba, 0.15),
-  cyan: material(0x126579, 0x00b9df, 0.15),
-  purple: material(0x51267c, 0x781bff, 0.2),
-  orange: material(0x81501b, 0xd97706, 0.16),
-  green: material(0x14644c, 0x00a878, 0.15),
-  dark: material(0x111f34),
-  window: new THREE.MeshBasicMaterial({ color: 0x7ddfff }),
-  road: material(0x101c30)
-};
+/* ---------- Skyline ---------- */
+const { days, live } = await loadContributions();
+const stats = computeStats(days);
+const set = (id, v) => (document.getElementById(id).textContent = v);
+set("sTotal", stats.total); set("sBest", stats.best);
+set("sCur", stats.cur + "d"); set("sLong", stats.long + "d");
+if (!live) document.getElementById("note").style.display = "block";
 
-const world = new THREE.Group();
-scene.add(world);
+const DAY = 864e5;
+const firstDow = new Date(days[0].date + "T00:00:00Z").getUTCDay();   // 0 = Sunday
+const weeks = Math.ceil((firstDow + days.length) / 7);
+const maxCount = Math.max(1, stats.best);
+const barH = c => (c === 0 ? 0.18 : 1.2 + (c / maxCount) * 9.5);
 
-const clickable = [];
-const animated = [];
-
-// BOX BUILDER
-function box(parent, x, y, z, w, h, d, mat) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(w, h, d), mat
-  );
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
+// base slab with engraved name on front + back faces
+function slabTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024; c.height = 64;
+  const g = c.getContext("2d");
+  g.fillStyle = "#0e1b33"; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = "#38bdf8";
+  g.font = "600 30px ui-monospace, Menlo, monospace";
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("J A Y A P R A K A S H  ·  C E P H  B L U E S T O R E  ·  C + +", c.width / 2, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
 }
+const slabW = weeks + 1.6, slabD = 7 + 1.6, slabH = 0.85;
+const top = new THREE.MeshStandardMaterial({ color: 0x0d182c, metalness: .5, roughness: .55 });
+const sideText = new THREE.MeshStandardMaterial({ map: slabTexture(), metalness: .3, roughness: .6 });
+const sideEnd = new THREE.MeshStandardMaterial({ color: 0x0e1b33, metalness: .4, roughness: .6 });
+const slab = new THREE.Mesh(
+  new THREE.BoxGeometry(slabW, slabH, slabD),
+  [sideEnd, sideEnd, top, sideEnd, sideText, sideText]
+);
+slab.position.y = -slabH / 2;
+scene.add(slab);
 
-// PROCEDURAL LABELS: DOM elements, not image assets
-function addLabel(name, x, y, z) {
-  const div = document.createElement("div");
-  div.textContent = name;
-  Object.assign(div.style, {
-    color: "#a5e8ff",
-    fontSize: "12px",
-    fontWeight: "bold",
-    letterSpacing: "2px",
-    whiteSpace: "nowrap",
-    textShadow: "0 0 10px #168bff",
-    pointerEvents: "none",
-    transform: "translate(-50%,-50%)"
-  });
+// bars (single InstancedMesh)
+const geo = new THREE.BoxGeometry(1, 1, 1);
+geo.translate(0, 0.5, 0);
+const mesh = new THREE.InstancedMesh(
+  geo,
+  new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .25, roughness: .45 }),
+  days.length
+);
+mesh.frustumCulled = false;
+scene.add(mesh);
 
-  const label = new THREE.Object3D();
-  label.position.set(x, y, z);
-  label.userData.element = div;
-  label.userData.isLabel = true;
-  world.add(label);
+const bars = days.map((d, i) => {
+  const idx = i + firstDow, col = Math.floor(idx / 7), row = idx % 7;
+  return {
+    x: (col - (weeks - 1) / 2), z: (row - 3), col, h: barH(d.count),
+    color: new THREE.Color(LEVEL_COLORS[Math.min(4, d.level)])
+  };
+});
 
-  label.onBeforeRender = () => {};
-  labels.push(label);
-  return label;
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
+function setBar(i, k) {
+  const b = bars[i];
+  pos.set(b.x, 0, b.z);
+  scl.set(0.86, Math.max(0.001, b.h * k), 0.86);
+  m4.compose(pos, q, scl);
+  mesh.setMatrixAt(i, m4);
 }
+bars.forEach((b, i) => { setBar(i, 1); mesh.setColorAt(i, b.color); });
+mesh.computeBoundingSphere();                 // full-size bounds so raycasting works during the intro
 
-const labels = [];
+// month labels along the front edge
+let lastMonth = -1;
+days.forEach((d, i) => {
+  const mo = +d.date.slice(5, 7);
+  if (mo === lastMonth) return;
+  lastMonth = mo;
+  const el = document.createElement("div");
+  el.className = "month";
+  el.textContent = new Date(d.date + "T00:00:00Z").toLocaleString("en-US", { month: "short", timeZone: "UTC" }).toUpperCase();
+  const lab = new CSS2DObject(el);
+  lab.position.set(bars[i].x, 0, 5.4);
+  scene.add(lab);
+});
 
-// BUILDING GENERATOR
-function createBuilding(config) {
-  const {
-    name, description, x, z, height, width = 3,
-    depth = 3, color, url = "https://github.com/JayaPrakashMadaka"
-  } = config;
+/* ---------- Hover tooltip ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tip = document.getElementById("tip");
+const white = new THREE.Color(0xffffff);
+let hoverId = -1;
+function setHover(id) {
+  if (id === hoverId) return;
+  if (hoverId >= 0) mesh.setColorAt(hoverId, bars[hoverId].color);
+  hoverId = id;
+  if (id >= 0) mesh.setColorAt(id, white);
+  mesh.instanceColor.needsUpdate = true;
+}
+renderer.domElement.addEventListener("pointermove", e => {
+  if (e.buttons) { setHover(-1); tip.style.opacity = 0; return; }
+  ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObject(mesh, false)[0];
+  if (!hit) { setHover(-1); tip.style.opacity = 0; return; }
+  setHover(hit.instanceId);
+  const d = days[hit.instanceId];
+  const date = new Date(d.date + "T00:00:00Z").toLocaleDateString("en-US",
+    { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  tip.innerHTML = `<b>${d.count}</b> contribution${d.count === 1 ? "" : "s"} · ${date}`;
+  tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px";
+  tip.style.opacity = 1;
+});
+renderer.domElement.addEventListener("pointerleave", () => { setHover(-1); tip.style.opacity = 0; });
 
-  const group = new THREE.Group();
-  group.position.set(x, 0, z);
-  world.add(group);
+controls.addEventListener("start", () => { controls.autoRotate = false; clearTimeout(resume); });
+let resume;
+controls.addEventListener("end", () => {
+  if (!reduceMotion) resume = setTimeout(() => (controls.autoRotate = true), 5000);
+});
 
-  const bodyMaterial = material(color, color, 0.12);
+/* ---------- Rotating tagline ---------- */
+const rot = document.getElementById("rotator");
+let ti = 0;
+const showTag = () => { rot.style.opacity = 0; setTimeout(() => { rot.textContent = "▸ " + TAGLINES[ti++ % TAGLINES.length]; rot.style.opacity = 1; }, 400); };
+showTag();
+if (!reduceMotion) setInterval(showTag, 3200);
 
-  // Main structure
-  box(group, 0, height / 2, 0,
-      width, height, depth, bodyMaterial);
+/* ---------- Animation ---------- */
+const clock = new THREE.Clock();
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+const INTRO_MS = 700, COL_MS = 32;
+const t0 = performance.now();
+let introDone = reduceMotion;
 
-  // Base platform
-  box(group, 0, 0.15, 0,
-      width + 0.8, 0.3, depth + 0.8, materials.dark);
+const loading = document.getElementById("loading");
+loading.style.opacity = 0;
+setTimeout(() => loading.remove(), 700);
 
-  // Rooftop
-  box(group, 0, height + 0.12, 0,
-      width + 0.35, 0.24, depth + 0.35,
-      new THREE.MeshBasicMaterial({ color }));
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const now = performance.now() - t0;
 
-  // Procedural windows on all four facades
-  const rows = Math.floor(height / 1.15);
-  const cols = Math.max(1, Math.floor(width / 0.65));
-
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const wx = (col - (cols - 1) / 2) * 0.65;
-      const wy = 0.65 + row * 1.15;
-      if (wy > height - 0.3) continue;
-
-      box(group, wx, wy, depth / 2 + 0.012,
-          0.25, 0.38, 0.035, materials.window);
-
-      box(group, wx, wy, -depth / 2 - 0.012,
-          0.25, 0.38, 0.035, materials.window);
-
-      box(group, width / 2 + 0.012, wy, wx,
-          0.035, 0.38, 0.25, materials.window);
-
-      box(group, -width / 2 - 0.012, wy, wx,
-          0.035, 0.38, 0.25, materials.window);
+  if (!reduceMotion) {
+    // intro wave, then a slow scanning pulse across the weeks
+    const scan = ((t * 0.16) % 1.4) * (weeks + 16) - 8;
+    let allGrown = true;
+    for (let i = 0; i < bars.length; i++) {
+      const b = bars[i];
+      const k = introDone ? 1 : easeOut(Math.min(1, Math.max(0, (now - 150 - b.col * COL_MS) / INTRO_MS)));
+      if (k < 1) allGrown = false;
+      const dx = b.col - scan;
+      const lift = 1 + 0.16 * Math.exp(-(dx * dx) / 6);
+      setBar(i, k * lift);
     }
+    if (allGrown) introDone = true;
+    mesh.instanceMatrix.needsUpdate = true;
+
+    for (let i = 0; i < P; i++) {
+      let y = pPos[i * 3 + 1] + pSpeed[i] * dt;
+      if (y > 30) y = 0;
+      pPos[i * 3 + 1] = y;
+    }
+    pGeo.attributes.position.needsUpdate = true;
   }
 
-  // Antenna
-  const antenna = box(
-    group, 0, height + 0.8, 0,
-    0.08, 1.2, 0.08, materials.window
-  );
-
-  const light = new THREE.PointLight(color, 12, 9);
-  light.position.set(0, height + 1.5, 0);
-  group.add(light);
-
-  group.userData = { name, description, url };
-  clickable.push(group);
-  addLabel(name, x, height + 2.2, z);
-
-  return group;
-}
-
-// SKILL DISTRICT
-const skillBuildings = [
-  {
-    name: "C++ ENGINEERING",
-    description: "C++ systems programming, concurrency, STL, memory management and performance engineering.",
-    x: -13, z: 5, height: 9, color: 0x087dff
-  },
-  {
-    name: "LINUX KERNEL",
-    description: "Operating systems, Linux kernel internals, VFS, memory management and I/O.",
-    x: -7, z: 5, height: 7, color: 0x00bcd4
-  },
-  {
-    name: "AI INFRASTRUCTURE",
-    description: "LLM inference, GPU compute, model serving, CUDA and AI infrastructure.",
-    x: 0, z: 5, height: 13, width: 4, depth: 4, color: 0x813cff
-  },
-  {
-    name: "CEPH STORAGE",
-    description: "Ceph, BlueStore, BlueFS, WAL, NVMe and high-performance storage.",
-    x: 7, z: 5, height: 9, color: 0xf59e0b
-  },
-  {
-    name: "DISTRIBUTED SYSTEMS",
-    description: "Distributed databases, replication, scalability and reliability.",
-    x: 14, z: 5, height: 11, color: 0x10b981
-  }
-];
-
-skillBuildings.forEach(createBuilding);
-
-// AGENTMEMORY HEADQUARTERS
-const headquarters = createBuilding({
-  name: "AGENTMEMORY HQ",
-  description: "A high-performance AI memory engine. C++, vector indexing, persistence and semantic retrieval.",
-  x: 0,
-  z: 15,
-  height: 8,
-  width: 5,
-  depth: 5,
-  color: 0xa855f7,
-  url: "https://github.com/JayaPrakashMadaka"
-});
-
-// CITY GROUND
-box(world, 0, -0.35, 0, 65, 0.5, 55, materials.dark);
-
-// ROADS
-function road(x, z, width, depth) {
-  box(world, x, -0.07, z, width, 0.08, depth, materials.road);
-}
-road(0, 0, 2, 48);
-road(-20, 5, 14, 1.2);
-road(20, 5, 14, 1.2);
-road(0, 11, 30, 1.2);
-
-// STREET LIGHTS
-for (let z = -15; z <= 20; z += 5) {
-  for (const x of [-3, 3]) {
-    const pole = box(world, x, 1.6, z, 0.08, 3.2, 0.08, materials.window);
-    const bulb = new THREE.PointLight(0x3b9fff, 3, 5);
-    bulb.position.set(x, 3.2, z);
-    world.add(bulb);
-  }
-}
-
-// CONTRIBUTION DISTRICT
-const contributionGroup = new THREE.Group();
-world.add(contributionGroup);
-
-async function loadContributions() {
-  try {
-    const response = await fetch("./contributions.json");
-    if (!response.ok) throw new Error("Contribution data unavailable");
-
-    const data = await response.json();
-    const days = data.days || [];
-
-    document.querySelector("#contributionCount").textContent =
-      data.total ?? days.reduce((sum, day) => sum + day.count, 0);
-
-    days.forEach((day, i) => {
-      const week = Math.floor(i / 7);
-      const weekday = i % 7;
-      const count = Number(day.count || 0);
-
-      const height = count === 0 ? 0.08 :
-        0.2 + Math.min(count, 12) * 0.18;
-
-      const colors = [
-        0x172a3e, 0x07556a, 0x087f99,
-        0x10b9cf, 0x80f0ff
-      ];
-
-      const level = count === 0 ? 0 :
-        Math.min(4, Math.ceil(count / 3));
-
-      const cube = new THREE.Mesh(
-        new THREE.BoxGeometry(0.5, height, 0.5),
-        material(colors[level], colors[level], count ? 0.25 : 0)
-      );
-
-      cube.position.set(
-        (week - 26) * 0.58,
-        height / 2,
-        -weekday * 0.72 - 18
-      );
-
-      cube.userData = {
-        name: day.date,
-        description: `${count} GitHub contributions`,
-        url: "https://github.com/JayaPrakashMadaka"
-      };
-
-      cube.castShadow = true;
-      contributionGroup.add(cube);
-      clickable.push(cube);
-    });
-
-  } catch (error) {
-    console.warn("Contribution data:", error.message);
-    document.querySelector("#contributionCount").textContent = "N/A";
-  }
-}
-
-loadContributions();
-
-// RAYCASTING / CLICK INTERACTION
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-const details = document.querySelector("#details");
-
-renderer.domElement.addEventListener("click", event => {
-  const rect = renderer.domElement.getBoundingClientRect();
-
-  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-  raycaster.setFromCamera(pointer, camera);
-
-  const hits = raycaster.intersectObjects(clickable, true);
-
-  if (!hits.length) {
-    details.style.display = "none";
-    return;
-  }
-
-  let object = hits[0].object;
-
-  while (object && !object.userData.name) {
-    object = object.parent;
-  }
-
-  if (!object) return;
-
-  document.querySelector("#detailTitle").textContent =
-    object.userData.name;
-
-  document.querySelector("#detailDescription").textContent =
-    object.userData.description;
-
-  const link = document.querySelector("#detailLink");
-  link.href = object.userData.url;
-  details.style.display = "block";
-});
-
-// RENDER
-document.querySelector("#loading").style.display = "none";
-
-function animate() {
-  requestAnimationFrame(animate);
   controls.update();
   renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
 }
+frame();
 
-animate();
-
-window.addEventListener("resize", () => {
+addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  labelRenderer.setSize(innerWidth, innerHeight);
 });
 </script>
 </body>
