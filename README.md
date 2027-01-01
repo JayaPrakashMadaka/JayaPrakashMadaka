@@ -4,6 +4,8 @@ I'm a systems programmer currently working at **IBM Red Hat**, where I contribut
 
 I enjoy working close to the metal – in **C/C++**, diving into **operating systems internals**, **debugging tools**, and **high-performance storage systems**. I’m passionate about clean system design, performance optimization, and writing reliable, maintainable low-level code.
 
+![3D contribution skyline](./profile-3d-contrib/profile-night-view.svg)
+
 ---
 
 ## 🧑‍💻 Current Role
